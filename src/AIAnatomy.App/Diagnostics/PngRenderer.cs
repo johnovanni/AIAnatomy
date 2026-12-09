@@ -140,6 +140,12 @@ public static class PngRenderer
         }
         if (view is DiagnosticOptions.CheckAnswered or DiagnosticOptions.CheckSkipped or DiagnosticOptions.BranchAnchor)
             await ShowLessonPageViewAsync(window, viewModel, services, view, content, options.Width, height);
+        if (options.AtLab)
+        {
+            // The whole window, with the page scrolled so the lab's top is just below the top of the page.
+            window.Page.ScrollTo(AIAnatomy.App.Controls.LessonAnchor.Lab);
+            await SettleAsync(content, options.Width, height);
+        }
         if (options.FullLab)
         {
             // The lab pane's width is read from the window as laid out above (stacked or side by side), then the lab is

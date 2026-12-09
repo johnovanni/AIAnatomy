@@ -115,6 +115,27 @@ public class CommandLineTests
         Assert.False(DiagnosticOptions.Parse(["--render-png", "learning", "lab.png"]).FullLab);
     }
 
+    [Fact]
+    public void ParsesAtLab()
+    {
+        // Screenshots for the website: the whole window, with the lesson page scrolled so its lab is at the top.
+        var o = DiagnosticOptions.Parse(["--render-png", "attention,diffusion-shapes-done", "shot.png", "--at-lab", "--width", "1600", "--height", "900"]);
+        Assert.Null(o.Error);
+        Assert.True(o.AtLab);
+        Assert.False(o.FullLab);
+        Assert.False(DiagnosticOptions.Parse(["--render-png", "learning", "lab.png"]).AtLab);
+    }
+
+    [Theory]
+    [InlineData(new[] { "--at-lab" }, "--at-lab only goes with --render-png and a lesson id.")]
+    [InlineData(new[] { "--render-png", "ideamap-radial", "m.png", "--at-lab" }, "--at-lab only goes with --render-png and a lesson id.")]
+    [InlineData(new[] { "--render-png", "check-answered", "c.png", "--at-lab" }, "--at-lab only goes with --render-png and a lesson id.")]
+    [InlineData(new[] { "--render-png", "learning", "l.png", "--at-lab", "--full-lab" }, "Use either --at-lab or --full-lab, not both.")]
+    public void AtLab_WithoutALesson_OrWithFullLab_GivesPlainError(string[] args, string error)
+    {
+        Assert.Equal(error, DiagnosticOptions.Parse(args).Error);
+    }
+
     [Theory]
     [InlineData(new[] { "--full-lab" }, "--full-lab only goes with --render-png and a lesson id.")]
     [InlineData(new[] { "--render-png", "gallery", "g.png", "--full-lab" }, "--full-lab only goes with --render-png and a lesson id.")]

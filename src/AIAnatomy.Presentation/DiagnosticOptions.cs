@@ -6,11 +6,13 @@ public enum DiagnosticMode { Normal, RenderPng, SelfTest }
 
 /// <summary>
 /// The app's command line, for checks and diagnostics only:
-/// <c>--render-png &lt;lessonId|contents|gallery|sources|settings|ideamap-radial|ideamap-loop|ideamap-radial-chosen|ideamap-loop-chosen|ideamap-loop-learning|ideamap-radial-progress|rules-vs-learning-trained|family-tree-chosen|expert-system-edited|search-midgame|search-won|classic-ml-neighbours|reward-trained|memory-network-measured|filters-learned|digit-network-sample|diffusion-shapes-done|diffusion-steps-five|check-answered|check-skipped|branch-anchor|settings-reset-question&gt; &lt;file.png&gt; [--theme Light|Dark] [--text-size N] [--width 1600] [--height 1000] [--full-lab]</c>
+/// <c>--render-png &lt;lessonId|contents|gallery|sources|settings|ideamap-radial|ideamap-loop|ideamap-radial-chosen|ideamap-loop-chosen|ideamap-loop-learning|ideamap-radial-progress|rules-vs-learning-trained|family-tree-chosen|expert-system-edited|search-midgame|search-won|classic-ml-neighbours|reward-trained|memory-network-measured|filters-learned|digit-network-sample|diffusion-shapes-done|diffusion-steps-five|check-answered|check-skipped|branch-anchor|settings-reset-question&gt; &lt;file.png&gt; [--theme Light|Dark] [--text-size N] [--width 1600] [--height 1000] [--full-lab | --at-lab]</c>
 /// or <c>--selftest &lt;all-labs|train&gt;</c>. No arguments means a normal start. A render uses Light at 13 pt unless
 /// told otherwise, so pictures do not depend on the user's own settings. Several views may be given as
 /// <c>gallery,sources,settings</c>; each then goes to "file-view.png". <c>--full-lab</c> (lesson ids only) draws the lab
 /// pane by itself at its full height and at the width it has in the window, so the bottom of a long lab can be checked.
+/// <c>--at-lab</c> (lesson ids only) draws the whole window with the lesson page scrolled so its lab is at the top, as a
+/// learner sees it after scrolling down (screenshots for the website).
 /// Bad input sets <see cref="Error"/>.
 /// </summary>
 public sealed record DiagnosticOptions(
@@ -23,7 +25,8 @@ public sealed record DiagnosticOptions(
     int Height,
     string? SelfTest,
     string? Error,
-    bool FullLab = false)
+    bool FullLab = false,
+    bool AtLab = false)
 {
     public const string Gallery = "gallery";
     public const string ContentsView = "contents";   // the first lesson with every group of the contents tree open
@@ -114,7 +117,7 @@ public sealed record DiagnosticOptions(
         string theme = "Light";
         double textSize = 13;
         int width = 1600, height = 1000;
-        bool render = false, renderOnlyOption = false, fullLab = false;
+        bool render = false, renderOnlyOption = false, fullLab = false, atLab = false;
 
         for (int i = 0; i < args.Length && error == null; i++)
         {
@@ -169,6 +172,9 @@ public sealed record DiagnosticOptions(
                 case "--full-lab":
                     fullLab = true;
                     break;
+                case "--at-lab":
+                    atLab = true;
+                    break;
                 default:
                     error = $"Unknown option '{args[i]}'.";
                     break;
@@ -182,9 +188,12 @@ public sealed record DiagnosticOptions(
             error = "Idea map views are ideamap-radial, ideamap-loop, ideamap-radial-chosen, ideamap-loop-chosen, ideamap-loop-learning and ideamap-radial-progress.";
         if (error == null && fullLab && (!render || view!.Split(',').Any(v => v is Gallery or SourcesView or SettingsView or ContentsView || IsIdeaMapView(v) || IsLessonPageView(v))))
             error = "--full-lab only goes with --render-png and a lesson id.";
+        if (error == null && atLab && fullLab) error = "Use either --at-lab or --full-lab, not both.";
+        if (error == null && atLab && (!render || view!.Split(',').Any(v => v is Gallery or SourcesView or SettingsView or ContentsView || IsIdeaMapView(v) || IsLessonPageView(v))))
+            error = "--at-lab only goes with --render-png and a lesson id.";
 
         var mode = render ? DiagnosticMode.RenderPng : selfTest != null ? DiagnosticMode.SelfTest : DiagnosticMode.Normal;
-        return new DiagnosticOptions(mode, view, file, theme, textSize, width, height, selfTest, error, fullLab);
+        return new DiagnosticOptions(mode, view, file, theme, textSize, width, height, selfTest, error, fullLab, atLab);
     }
 
     private static int Pixels(string option, string text, ref string? error)
